@@ -1,0 +1,250 @@
+<!doctype html>
+<!-- The link preview site/images/share.gif is a recording of this page. -->
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Link preview</title>
+    <style>
+        @font-face {
+            font-family: Cantarell;
+            src: url('../site/fonts/cantarell.woff2');
+            font-weight: 100 800;
+        }
+        @font-face {
+            font-family: 'DejaVu Math';
+            src: url('../site/fonts/dejavu-math.woff2');
+        }
+        @font-face {
+            font-family: 'DejaVu Serif';
+            src: url('../site/fonts/dejavu-serif.woff2');
+        }
+        @font-face {
+            font-family: 'DejaVu Serif';
+            src: url('../site/fonts/dejavu-serif-italic.woff2');
+            font-style: italic;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+        }
+        body {
+            position: relative;
+            width: 1200px;
+            height: 630px;
+            overflow: hidden;
+            background: #fff;
+            color: #17211f;
+            font-family: Cantarell;
+        }
+        h1 {
+            position: absolute;
+            top: 170px;
+            left: 49px;
+            font-size: 62px;
+            font-weight: 800;
+            line-height: 69px;
+        }
+        p {
+            position: absolute;
+            top: 409px;
+            left: 49px;
+            color: #217a6b;
+            font-size: 38px;
+            font-weight: 700;
+            line-height: 1.35;
+        }
+        canvas,
+        svg,
+        dl {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        .rule {
+            top: 516px;
+            right: 40px;
+            left: auto;
+            color: #00f;
+            font: 38px/1.4 'DejaVu Serif';
+        }
+        dl {
+            top: 47px;
+            left: 512px;
+            width: 688px;
+            height: 548px;
+            padding: 0 48px 0 44px;
+            background: #fff;
+            font: 54px 'DejaVu Math';
+        }
+        dl div {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 182px;
+        }
+        dl div + div {
+            border-top: 2px solid #ccd6d3;
+        }
+        math {
+            font-family: 'DejaVu Math';
+        }
+    </style>
+    <canvas width="1200" height="630"></canvas>
+    <h1>Mathematics<br />for<br />TI-Nspire</h1>
+    <p>nspire.mattfor.com</p>
+    <p class="rule">r1(<i>θ</i>) = 6·cos(2.4·<i>θ</i>)</p>
+    <dl>
+        <div>
+            <dt>
+                <math displaystyle="true">
+                    <munderover>
+                        <mo>∑</mo>
+                        <mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow>
+                        <mi>∞</mi>
+                    </munderover>
+                    <mfrac>
+                        <mn>1</mn>
+                        <msup><mi>n</mi><mn>2</mn></msup>
+                    </mfrac>
+                </math>
+            </dt>
+            <dd>
+                <math displaystyle="true">
+                    <mfrac>
+                        <msup><mi mathvariant="normal">π</mi><mn>2</mn></msup>
+                        <mn>6</mn>
+                    </mfrac>
+                </math>
+            </dd>
+        </div>
+        <div>
+            <dt>
+                <math displaystyle="true">
+                    <msubsup>
+                        <mo>∫</mo>
+                        <mrow><mo form="prefix">−</mo><mi>∞</mi></mrow>
+                        <mi>∞</mi>
+                    </msubsup>
+                    <msup>
+                        <mi mathvariant="normal">e</mi>
+                        <mrow
+                            ><mo form="prefix">−</mo><msup><mi>x</mi><mn>2</mn></msup></mrow
+                        >
+                    </msup>
+                    <mspace width="0.2em" /><mi mathvariant="normal">d</mi><mi>x</mi>
+                </math>
+            </dt>
+            <dd>
+                <math
+                    ><msqrt><mi mathvariant="normal">π</mi></msqrt></math
+                >
+            </dd>
+        </div>
+        <div>
+            <dt>
+                <math displaystyle="true">
+                    <munder>
+                        <mi>lim</mi>
+                        <mrow><mi>n</mi><mo>→</mo><mi>∞</mi></mrow>
+                    </munder>
+                    <msup>
+                        <mrow>
+                            <mo>(</mo><mn>1</mn><mo>+</mo>
+                            <mfrac><mn>1</mn><mi>n</mi></mfrac>
+                            <mo>)</mo>
+                        </mrow>
+                        <mi>n</mi>
+                    </msup>
+                </math>
+            </dt>
+            <dd>
+                <math><mi mathvariant="normal">e</mi></math>
+            </dd>
+        </div>
+    </dl>
+    <!-- The root sign of the site -->
+    <svg width="1200" height="630">
+        <path d="M475 539 488 529 500 571V35H1200V47H512V595H497L484 541 479 545Z" fill="#217a6b" />
+    </svg>
+    <script>
+        const view = document.querySelector('canvas').getContext('2d');
+        const answers = document.querySelector('dl');
+        const rule = document.querySelector('.rule');
+        view.rect(512, 47, 688, 548);
+        view.clip();
+        const TURN = 2 * Math.PI;
+        const ease = (part) => (1 - Math.cos(Math.PI * Math.min(Math.max(part, 0), 1))) / 2;
+        const dot = (x, y) => {
+            view.beginPath();
+            view.arc(x, y, 7.5, 0, TURN);
+            view.fill();
+        };
+
+        /** The edge point Q of a paper circle meets F: the fold is the perpendicular bisector of QF. */
+        function folds(part) {
+            const [x, y, r, f] = [865, 320, 267, 1002];
+            const START = -TURN / 6;
+            const COUNT = 36;
+            view.strokeStyle = '#1e90ff';
+            view.lineWidth = 3;
+            for (let i = 0; i < COUNT && i <= part * COUNT + 1e-6; i++) {
+                const turn = START + (i / COUNT) * TURN;
+                const [qx, qy] = [x + r * Math.cos(turn), y + r * Math.sin(turn)];
+                const [dx, dy] = [f - qx, y - qy];
+                const far = 1500 / Math.hypot(dx, dy);
+                const [mx, my] = [(qx + f) / 2, (qy + y) / 2];
+                view.beginPath();
+                view.moveTo(mx - dy * far, my + dx * far);
+                view.lineTo(mx + dy * far, my - dx * far);
+                view.stroke();
+            }
+            view.strokeStyle = view.fillStyle = '#2e3436';
+            view.beginPath();
+            view.arc(x, y, r, 0, TURN);
+            view.stroke();
+            const now = START + part * TURN;
+            for (const at of [
+                [x, y],
+                [f, y],
+                [x + r * Math.cos(now), y + r * Math.sin(now)]
+            ])
+                dot(...at);
+        }
+
+        /** r1(θ) = 6·cos(k·θ) with k = 12/5, which closes after five turns. */
+        function rose(part) {
+            const [x, y, r, k] = [856, 290, 215, 2.4];
+            view.strokeStyle = '#0000ff';
+            view.lineWidth = 3;
+            view.lineJoin = 'round';
+            view.beginPath();
+            for (let at = 0; at <= part * 5 * TURN; at += 0.01) {
+                const length = r * Math.cos(k * at);
+                view.lineTo(x + length * Math.cos(at), y - length * Math.sin(at));
+            }
+            view.stroke();
+        }
+
+        const HOLD = 1600;
+        const EXACT = 3400;
+        const ROSE = 4200;
+        const DRAW = 3400;
+        window.seek = (ms) => {
+            view.fillStyle = '#fff';
+            view.fillRect(0, 0, 1200, 630);
+            let at = ms - HOLD;
+            answers.hidden = at < 0 || at >= EXACT;
+            rule.hidden = at < EXACT || at >= EXACT + ROSE;
+            if (at < 0) return folds(1);
+            if (at < EXACT) {
+                [...answers.children].forEach((row, i) => {
+                    row.children[0].style.visibility = at >= i * 750 ? 'visible' : 'hidden';
+                    row.children[1].style.visibility = at >= i * 750 + 400 ? 'visible' : 'hidden';
+                });
+                return;
+            }
+            at -= EXACT;
+            if (at < ROSE) return rose(ease(at / 3000));
+            folds(ease((at - ROSE) / DRAW));
+        };
+    </script>
+</html>

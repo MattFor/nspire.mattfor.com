@@ -1,5 +1,13 @@
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// Chat apps paint the bar beside a link in the teal of the site. The browser gets the ground of the page.
+const dark = matchMedia('(prefers-color-scheme: dark)');
+const paint = () => {
+    document.querySelector('meta[name="theme-color"]').content = dark.matches ? '#141a18' : '#ffffff';
+};
+dark.addEventListener('change', paint);
+paint();
+
 const SOFT = { duration: 300, easing: 'cubic-bezier(0.2, 0, 0, 1)' };
 const appear = (node) => still || node.animate({ opacity: [0.2, 1] }, SOFT);
 

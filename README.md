@@ -33,6 +33,8 @@ python3 -m http.server 8000 --bind 127.0.0.1 -d site
 
 Open `http://127.0.0.1:8000/` in a browser. Add `?engine` to the address to load the local Giac and Calculator WebAssembly modules when present in `site/app/`.
 
+The link preview `site/images/share.gif` is a recording of `share/index.html`.
+
 Run Prettier and the site test suite:
 
 ```sh
