@@ -1,0 +1,6 @@
+# Compiled by calc/build and giac/build; the sums in their SHA256SUMS are in git.
+/calc.js
+/calc_bg.wasm
+/giac/giac.js
+/giac/giac.wasm
+/test*

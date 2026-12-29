@@ -1,0 +1,1025 @@
+/* The pages of the live window. Colours and fonts are those of style.css. */
+.nd-page {
+    --tint: color-mix(in srgb, var(--text) 7%, var(--page));
+    --rule: color-mix(in srgb, var(--text) 22%, var(--page));
+    --mark: color-mix(in srgb, var(--teal) 18%, transparent);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--page);
+    color: var(--text);
+    font-size: 0.9375rem;
+    line-height: 1.3;
+}
+
+.nd-page button,
+.nd-page input,
+.nd-page select,
+.nd-page textarea,
+.nd-menu button,
+.nd-dialog button,
+.nd-dialog input,
+.nd-dialog select {
+    margin: 0;
+    border-radius: 0;
+    color: inherit;
+    font: inherit;
+}
+
+/* Menus */
+.nd-menu {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0.25rem 0;
+    min-width: 11rem;
+    max-width: min(22rem, 96vw);
+    max-height: min(30rem, 92vh);
+    overflow-y: auto;
+    border: 1px solid var(--line);
+    background: var(--page);
+    color: var(--text);
+    box-shadow: 0 6px 18px rgb(0 0 0 / 22%);
+    font-size: 0.9375rem;
+    outline: 0;
+}
+
+.nd-menu button {
+    display: block;
+    width: 100%;
+    padding: 0.35rem 1.75rem 0.35rem 0.9rem;
+    border: 0;
+    background: none;
+    text-align: left;
+    cursor: default;
+}
+
+.nd-menu button:enabled:hover,
+.nd-menu button:focus-visible {
+    background: var(--teal);
+    color: var(--page);
+    outline: 0;
+}
+
+.nd-menu button:disabled {
+    color: color-mix(in srgb, var(--text) 40%, var(--page));
+}
+
+.nd-menu button[aria-checked='true'] {
+    box-shadow: inset 3px 0 var(--teal);
+}
+
+.nd-menu .nd-more {
+    position: relative;
+}
+
+.nd-menu .nd-more::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - 4px);
+    right: 0.8rem;
+    border: 4px solid transparent;
+    border-left-color: currentColor;
+    transition: transform 0.15s ease-out;
+    transform-origin: 2px 50%;
+}
+
+.nd-menu .nd-more[aria-expanded='true']::after {
+    transform: rotate(90deg);
+}
+
+.nd-menu .nd-inner button {
+    padding-left: 1.9rem;
+}
+
+.nd-menu .nd-inner .nd-inner button {
+    padding-left: 2.8rem;
+}
+
+.nd-menu .nd-inner .nd-inner .nd-inner button {
+    padding-left: 3.7rem;
+}
+
+.nd-menu hr {
+    margin: 0.25rem 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+}
+
+/* Dialogs */
+.nd-dialog {
+    position: fixed;
+    margin: 0;
+    padding: 0;
+    width: min(22rem, 94vw);
+    border: 1px solid var(--line);
+    background: var(--page);
+    color: var(--text);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 28%);
+    font-size: 0.9375rem;
+}
+
+.nd-dialog::backdrop {
+    background: none;
+}
+
+.nd-dialog h2 {
+    margin: 0;
+    padding: 0.45rem 0.8rem;
+    background: var(--code);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.nd-dialog form {
+    display: grid;
+    gap: 0.6rem;
+    padding: 0.8rem;
+}
+
+.nd-dialog p {
+    margin: 0;
+}
+
+.nd-dialog label {
+    display: grid;
+    grid-template-columns: 8.5rem 1fr;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.nd-dialog input,
+.nd-dialog select {
+    min-width: 0;
+    padding: 0.3rem 0.45rem;
+    border: 1px solid var(--line);
+    background: var(--page);
+}
+
+.nd-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
+
+.nd-dialog button {
+    min-width: 5.5rem;
+    padding: 0.35rem 0.8rem;
+    border: 1px solid var(--line);
+    background: var(--code);
+}
+
+.nd-dialog button:hover {
+    border-color: var(--teal);
+}
+
+.nd-dialog :focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .nd-menu,
+    .nd-dialog {
+        animation: nd-open 0.13s ease-out;
+    }
+
+    @keyframes nd-open {
+        from {
+            opacity: 0;
+            transform: translateY(-5px);
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nd-page *,
+    .nd-menu * {
+        transition: none !important;
+        animation: none !important;
+    }
+}
+
+/* Lists & Spreadsheet */
+.nd-sheet {
+    --row: 27px;
+    --head: 44px;
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    outline: 0;
+    cursor: cell;
+    overscroll-behavior: contain;
+    scroll-padding: calc(2 * var(--row)) 0 0 var(--head);
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.nd-rows {
+    position: relative;
+    width: max-content;
+    min-width: 100%;
+}
+
+.nd-row {
+    display: flex;
+    height: var(--row);
+}
+
+.nd-row > * {
+    position: relative;
+    flex: none;
+    height: var(--row);
+    padding: 0 6px;
+    border-right: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    overflow: hidden;
+    line-height: calc(var(--row) - 1px);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nd-row > .nd-number {
+    text-align: right;
+}
+
+.nd-row > .nd-wrong {
+    color: color-mix(in srgb, #c01c28 75%, var(--text));
+}
+
+.nd-row > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    width: var(--head);
+    background: var(--tint);
+    color: var(--soft);
+    text-align: right;
+}
+
+.nd-names,
+.nd-formulas {
+    position: sticky;
+    z-index: 3;
+    background: var(--tint);
+}
+
+.nd-names {
+    top: 0;
+}
+
+.nd-formulas {
+    top: var(--row);
+}
+
+.nd-formulas > * {
+    border-bottom-color: color-mix(in srgb, var(--text) 50%, var(--page));
+}
+
+.nd-formulas > :first-child {
+    text-align: left;
+}
+
+.nd-letter {
+    display: inline-block;
+    margin: 0 7px 0 -6px;
+    padding: 0 6px;
+    background: color-mix(in srgb, var(--text) 8%, transparent);
+    color: var(--soft);
+}
+
+.nd-grip {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 9px;
+    height: 100%;
+    cursor: col-resize;
+    touch-action: none;
+}
+
+.nd-row > .nd-on {
+    background: color-mix(in srgb, var(--teal) 22%, var(--page));
+    color: var(--text);
+}
+
+.nd-row > .nd-at {
+    box-shadow: inset 0 0 0 2px var(--teal);
+}
+
+.nd-range,
+.nd-cursor {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    pointer-events: none;
+    transition:
+        transform 0.09s ease-out,
+        width 0.09s ease-out,
+        height 0.09s ease-out;
+}
+
+.nd-range {
+    background: var(--mark);
+}
+
+.nd-cursor {
+    border: 2px solid var(--teal);
+}
+
+.nd-sheet:not(:focus-within) .nd-cursor {
+    border-color: var(--soft);
+}
+
+/* The handle that fills the cells below */
+.nd-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    width: 9px;
+    height: 9px;
+    border: 1px solid var(--page);
+    background: var(--teal);
+    cursor: crosshair;
+    touch-action: none;
+}
+
+.nd-fill::after {
+    content: '';
+    position: absolute;
+    inset: -7px;
+}
+
+.nd-row > .nd-editing {
+    z-index: 4;
+    overflow: visible;
+}
+
+.nd-row input {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    width: 100%;
+    min-width: 100%;
+    padding: 0 6px;
+    border: 0;
+    background: var(--page);
+    box-shadow: 0 0 0 2px var(--teal);
+    field-sizing: content;
+    max-width: 22rem;
+    outline: 0;
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+.nd-line {
+    display: flex;
+    flex: none;
+    border-top: 1px solid var(--line);
+    background: var(--tint);
+}
+
+.nd-line input {
+    min-width: 0;
+    padding: 0.3rem 0.5rem;
+    border: 0;
+    background: var(--page);
+    outline-offset: -2px;
+}
+
+.nd-line input:focus-visible {
+    outline: 2px solid var(--teal);
+}
+
+.nd-line .nd-where {
+    width: 4.2rem;
+    border-right: 1px solid var(--line);
+    background: transparent;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.nd-line .nd-entry {
+    flex: 1;
+}
+
+@media (pointer: coarse) {
+    .nd-sheet {
+        --row: 34px;
+    }
+
+    .nd-fill {
+        width: 14px;
+        height: 14px;
+    }
+
+    .nd-menu button {
+        padding-block: 0.55rem;
+    }
+
+    /* A smaller entry makes iOS zoom in */
+    .nd-page input,
+    .nd-dialog input,
+    .nd-page textarea {
+        font-size: 16px;
+    }
+}
+
+/* Data & Statistics */
+.nd-stats canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    outline-offset: -3px;
+    touch-action: pan-y;
+}
+
+.nd-axis {
+    position: absolute;
+    max-width: 60%;
+    padding: 2px 8px;
+    border: 1px solid transparent;
+    background: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition: border-color 0.12s;
+}
+
+.nd-axis:hover {
+    border-color: currentColor;
+}
+
+.nd-below {
+    bottom: 2px;
+    left: calc(50% + 2.2rem);
+    transform: translateX(-50%);
+}
+
+.nd-beside {
+    top: calc(50% - 1.4rem);
+    left: 2px;
+    max-width: none;
+    max-height: 80%;
+    writing-mode: vertical-rl;
+    transform: translateY(-50%) rotate(180deg);
+    padding: 8px 2px;
+}
+
+.nd-unset {
+    color: var(--soft);
+}
+
+.nd-said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+/* Geometry */
+.nd-geometry canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    outline-offset: -3px;
+    touch-action: pan-y;
+}
+
+/* The tool in use and what its clicks are */
+.nd-hint {
+    position: absolute;
+    top: 6px;
+    left: 8px;
+    max-width: calc(100% - 8rem);
+    padding: 1px 6px;
+    background: color-mix(in srgb, var(--page) 85%, transparent);
+    pointer-events: none;
+}
+
+.nd-hint:empty {
+    display: none;
+}
+
+/* Python */
+.nd-python {
+    --word: #3465a4;
+    --string: #3d7a00;
+    --note: #6b6b6b;
+    --number: #865e00;
+    container-type: inline-size;
+    outline: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+    .nd-python {
+        --word: #729fcf;
+        --string: #73c04a;
+        --note: #9a9996;
+        --number: #c4a000;
+    }
+}
+
+.nd-python > div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.nd-python section {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.nd-python section[hidden] {
+    display: none;
+}
+
+.nd-python section + section {
+    border-top: 1px solid var(--rule);
+}
+
+.nd-python header {
+    /* The header of the website has a name for the change of the page, and a name stands once */
+    view-transition-name: none;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2rem;
+    padding: 0 0.5rem;
+    border-bottom: 1px solid var(--rule);
+    background: var(--tint);
+}
+
+.nd-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.nd-python header button {
+    padding: 0.15rem 0.7rem;
+    border: 1px solid var(--line);
+    background: var(--page);
+}
+
+.nd-python header button:hover {
+    background: var(--mark);
+}
+
+.nd-code {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+}
+
+.nd-code,
+.nd-lines {
+    font-family: ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+    font-size: 0.875rem;
+    line-height: 1.45;
+}
+
+.nd-code > div:last-child {
+    position: relative;
+    flex: 1 0 auto;
+    min-height: 100%;
+    height: max-content;
+}
+
+.nd-numbers {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    height: max-content;
+    min-width: 2.6rem;
+    min-height: 100%;
+    padding: 0.35rem 0.5rem 0.35rem 0;
+    border-right: 1px solid var(--rule);
+    background: var(--page);
+    color: var(--note);
+    text-align: right;
+    user-select: none;
+}
+
+.nd-numbers .nd-here {
+    color: var(--text);
+}
+
+.nd-code pre,
+.nd-code textarea {
+    margin: 0;
+    padding: 0.35rem 1.5rem 0.35rem 0.5rem;
+    border: 0;
+    background: none;
+    font: inherit;
+    letter-spacing: 0;
+    tab-size: 2;
+    white-space: pre;
+}
+
+.nd-code pre {
+    min-width: 100%;
+    width: max-content;
+}
+
+/* The text that is typed lies over the colours, itself invisible */
+.nd-code textarea {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    resize: none;
+    outline: 0;
+    color: transparent;
+    caret-color: var(--text);
+}
+
+.nd-code textarea::selection {
+    background: color-mix(in srgb, var(--teal) 35%, transparent);
+    color: transparent;
+}
+
+/* The line under the header shows the pane that has the focus */
+.nd-python textarea:focus-visible,
+.nd-python input:focus-visible {
+    outline: 0;
+}
+
+.nd-python section:focus-within > header {
+    box-shadow: inset 0 -2px var(--teal);
+}
+
+.nd-code i {
+    color: var(--rule);
+    font-style: normal;
+}
+
+.nd-word {
+    color: var(--word);
+}
+
+.nd-string {
+    color: var(--string);
+}
+
+.nd-note {
+    color: var(--note);
+}
+
+.nd-number {
+    color: var(--number);
+}
+
+.nd-shell {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+}
+
+.nd-lines {
+    position: absolute;
+    inset: 0;
+    padding: 0.35rem 0.5rem;
+    overflow-y: auto;
+}
+
+.nd-lines pre {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    outline: 0;
+}
+
+.nd-lines label {
+    display: flex;
+}
+
+.nd-lines label span {
+    white-space: pre;
+}
+
+.nd-lines input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+}
+
+.nd-paper {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    opacity: 0;
+    background: var(--page);
+    transition:
+        opacity 0.18s ease-out,
+        visibility 0.18s;
+}
+
+.nd-paper.nd-on {
+    visibility: visible;
+    opacity: 1;
+}
+
+.nd-paper canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+@container (min-width: 640px) {
+    .nd-python > div {
+        flex-direction: row;
+    }
+
+    .nd-python section + section {
+        border-top: 0;
+        border-left: 1px solid var(--rule);
+    }
+}
+
+@media (pointer: coarse) {
+    .nd-python header {
+        min-height: 2.75rem;
+    }
+
+    .nd-python header button {
+        min-height: 2.25rem;
+    }
+
+    /* Below 16 pixels a phone zooms to the text */
+    .nd-code,
+    .nd-lines {
+        font-size: 1rem;
+    }
+}
+
+/* Notes */
+.nd-notes {
+    --asked: #1f4fc4;
+    --told: #14722f;
+    overflow-y: auto;
+}
+
+@media (prefers-color-scheme: dark) {
+    .nd-notes {
+        --asked: #8fb6ff;
+        --told: #74cc88;
+    }
+}
+
+.nd-notes .nd-text,
+.nd-notes .nd-in input {
+    outline: 0;
+}
+
+.nd-text {
+    max-width: 46rem;
+    padding: 0.9rem 1.1rem;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.nd-text p {
+    margin: 0 0 0.35rem;
+}
+
+.nd-title {
+    font-size: 1.2em;
+}
+
+.nd-box,
+.nd-slide {
+    color: var(--text);
+    font-weight: normal;
+    font-style: normal;
+}
+
+.nd-box {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem 0.4rem;
+    max-width: 100%;
+    padding: 0.1rem 0.35rem;
+    border: 1px dashed transparent;
+    vertical-align: middle;
+    line-height: 1.3;
+}
+
+.nd-box:hover,
+.nd-box:focus-within {
+    border-color: var(--soft);
+}
+
+.nd-box:not([data-for]) {
+    border-color: var(--rule);
+}
+
+.nd-box.nd-off {
+    background: var(--tint);
+}
+
+.nd-box [hidden] {
+    display: none;
+}
+
+.nd-in {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-width: 0.75rem;
+    min-height: 1.4em;
+    color: var(--asked);
+}
+
+.nd-in input {
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-family: ui-monospace, 'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+    font-size: 0.9375rem;
+}
+
+/* The entry as the program sets it, until the caret comes: the field lies over it and takes the click */
+.nd-box:not(:focus-within) .nd-in input:not(:only-child) {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    opacity: 0;
+}
+
+.nd-box:focus-within .nd-in input ~ * {
+    display: none;
+}
+
+.nd-quiet:not(:focus-within) .nd-in {
+    position: absolute;
+    opacity: 0;
+}
+
+.nd-out {
+    color: var(--told);
+}
+
+/* A long calculation: the old answer fades */
+.nd-runs .nd-out {
+    opacity: 0.45;
+    transition: opacity 0.2s 0.3s;
+}
+
+.nd-sign {
+    color: var(--soft);
+}
+
+.nd-wrong {
+    color: var(--soft);
+    font-size: 0.9em;
+}
+
+.nd-slide {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: 100%;
+    padding: 0.2rem 0.6rem;
+    border: 1px solid var(--rule);
+    vertical-align: middle;
+}
+
+.nd-slide span {
+    min-width: 5.5rem;
+}
+
+.nd-slide input {
+    width: 14rem;
+    min-width: 0;
+    accent-color: var(--teal);
+    touch-action: pan-y;
+}
+
+@media (pointer: coarse) {
+    .nd-slide input {
+        height: 2.25rem;
+    }
+
+    .nd-in input {
+        font-size: 1rem;
+    }
+}
+
+/* A document in a page of the website: a bar over its applications (live.js) */
+.nw.nd-live {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.nd-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 2.3rem;
+    padding: 0 0.4rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.nd-bar button {
+    padding: 0.35rem 0.5rem;
+}
+
+.nd-bar svg {
+    display: block;
+    width: 1.05rem;
+    height: 1.05rem;
+    fill: currentColor;
+}
+
+.nd-of {
+    flex: 1;
+    /* In the middle: two buttons stand before it and one after it */
+    padding-right: 2.3rem;
+    text-align: center;
+}
+
+.nd-start {
+    display: grid;
+    grid-template-columns: 6rem minmax(5rem, 1fr) 13rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.35rem 0.9rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--page);
+    font-variant-numeric: tabular-nums;
+}
+
+.nd-start input {
+    width: 100%;
+    margin: 0;
+    accent-color: var(--teal);
+}
+
+.nd-panes {
+    display: grid;
+    flex: 1;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 0.25rem;
+    min-height: 0;
+    background: var(--line);
+}
+
+.nd-pane {
+    min-width: 0;
+    min-height: 0;
+}
+
+@media (max-width: 45rem) {
+    .nd-panes {
+        grid-auto-flow: row;
+        grid-auto-rows: minmax(0, 1fr);
+    }
+
+    .nd-start {
+        grid-template-columns: 6rem minmax(5rem, 1fr);
+    }
+
+    .nd-start [role='status'] {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (pointer: coarse) {
+    .nd-bar button {
+        padding: 0.7rem 0.8rem;
+    }
+}
