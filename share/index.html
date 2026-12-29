@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- The link preview site/images/share.gif is a recording of this page. -->
+<!-- The link preview site/images/share.gif is a recording of this page, in the colours of the dark theme. -->
 <html lang="en">
     <meta charset="utf-8" />
     <title>Link preview</title>
@@ -31,8 +31,8 @@
             width: 1200px;
             height: 630px;
             overflow: hidden;
-            background: #fff;
-            color: #17211f;
+            background: #141a18;
+            color: #e6ecea;
             font-family: Cantarell;
         }
         h1 {
@@ -47,7 +47,7 @@
             position: absolute;
             top: 409px;
             left: 49px;
-            color: #217a6b;
+            color: #4db6a2;
             font-size: 38px;
             font-weight: 700;
             line-height: 1.35;
@@ -63,7 +63,7 @@
             top: 516px;
             right: 40px;
             left: auto;
-            color: #00f;
+            color: #7da6ff;
             font: 38px/1.4 'DejaVu Serif';
         }
         dl {
@@ -72,7 +72,7 @@
             width: 688px;
             height: 548px;
             padding: 0 48px 0 44px;
-            background: #fff;
+            background: #141a18;
             font: 54px 'DejaVu Math';
         }
         dl div {
@@ -82,7 +82,7 @@
             height: 182px;
         }
         dl div + div {
-            border-top: 2px solid #ccd6d3;
+            border-top: 2px solid #35413d;
         }
         math {
             font-family: 'DejaVu Math';
@@ -163,7 +163,7 @@
     </dl>
     <!-- The root sign of the site -->
     <svg width="1200" height="630">
-        <path d="M475 539 488 529 500 571V35H1200V47H512V595H497L484 541 479 545Z" fill="#217a6b" />
+        <path d="M475 539 488 529 500 571V35H1200V47H512V595H497L484 541 479 545Z" fill="#4db6a2" />
     </svg>
     <script>
         const view = document.querySelector('canvas').getContext('2d');
@@ -184,7 +184,7 @@
             const [x, y, r, f] = [865, 320, 267, 1002];
             const START = -TURN / 6;
             const COUNT = 36;
-            view.strokeStyle = '#1e90ff';
+            view.strokeStyle = '#3d9bff';
             view.lineWidth = 3;
             for (let i = 0; i < COUNT && i <= part * COUNT + 1e-6; i++) {
                 const turn = START + (i / COUNT) * TURN;
@@ -197,7 +197,7 @@
                 view.lineTo(mx + dy * far, my - dx * far);
                 view.stroke();
             }
-            view.strokeStyle = view.fillStyle = '#2e3436';
+            view.strokeStyle = view.fillStyle = '#e6ecea';
             view.beginPath();
             view.arc(x, y, r, 0, TURN);
             view.stroke();
@@ -213,7 +213,7 @@
         /** r1(θ) = 6·cos(k·θ) with k = 12/5, which closes after five turns. */
         function rose(part) {
             const [x, y, r, k] = [856, 290, 215, 2.4];
-            view.strokeStyle = '#0000ff';
+            view.strokeStyle = '#7da6ff';
             view.lineWidth = 3;
             view.lineJoin = 'round';
             view.beginPath();
@@ -229,7 +229,7 @@
         const ROSE = 4200;
         const DRAW = 3400;
         window.seek = (ms) => {
-            view.fillStyle = '#fff';
+            view.fillStyle = '#141a18';
             view.fillRect(0, 0, 1200, 630);
             let at = ms - HOLD;
             answers.hidden = at < 0 || at >= EXACT;

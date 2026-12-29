@@ -5,7 +5,7 @@
 
 The website of Nspire Desktop, Nspire Driver, Nspire MCP and Nspire Compute, free programs for TI-Nspire calculators.
 
-![Four views of nspire.mattfor.com: the live Nspire Desktop window, interactive geometry on the Mathematics page, Nspire Driver commands with the file manager, and an Nspire MCP tool call with its plot](docs/images/showcase.png)
+![Four views of nspire.mattfor.com in the dark theme: a conic from folds, exact answers and a rose draw themselves, then the pages of Nspire Desktop, Mathematics and Nspire Driver](docs/images/showcase.gif)
 
 ## Features
 
