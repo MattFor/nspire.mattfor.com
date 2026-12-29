@@ -154,7 +154,15 @@ export function ask(home, title, { text, fields = [], agree = fields.length > 0,
             };
             return input;
         });
-        form.onchange = (e) => change?.(inputs, e.target);
+        // A row can depend on what the others hold
+        const follow = () =>
+            fields.forEach(({ off }, i) => {
+                if (off) inputs[i].parentElement.hidden = off(inputs.map((input) => input.value));
+            });
+        form.onchange = (e) => {
+            change?.(inputs, e.target);
+            follow();
+        };
         const dialog = make('dialog', { className: 'nd-dialog', 'aria-label': title }, make('h2', {}, title), form);
         if (text) form.append(make('p', {}, text));
         fields.forEach(({ label, note }, i) =>
@@ -164,6 +172,7 @@ export function ask(home, title, { text, fields = [], agree = fields.length > 0,
         if (agree)
             buttons.append(make('button', { value: '', type: 'button', onclick: () => dialog.close('') }, 'Cancel'));
         form.append(buttons);
+        follow();
         home.append(dialog);
         dialog.onclose = () => {
             dialog.remove();

@@ -2060,6 +2060,10 @@ footer {
     pointer-events: none;
 }
 
+.nw-names.up {
+    bottom: 1.5rem;
+}
+
 .nw-names button {
     padding: 0.15rem 0.35rem;
     pointer-events: auto;
@@ -2119,6 +2123,10 @@ footer {
     bottom: 0.5rem;
     padding: 0.2rem 0.5rem;
     background: color-mix(in srgb, var(--page) 88%, transparent);
+}
+
+.nw-asks:empty {
+    display: none;
 }
 
 .nw-graphs.tabled {
@@ -2204,6 +2212,55 @@ footer {
     min-height: 2.9rem;
     padding-left: 0.75rem;
     border-top: 1px solid var(--line);
+}
+
+.nw-entry.rows {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    padding-block: 0.15rem;
+}
+
+.nw-entry.rows .nw-head {
+    justify-content: flex-end;
+}
+
+.nw-more-row {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 0.25rem 1rem;
+    padding: 0.2rem 0.75rem 0.3rem 0;
+}
+
+.nw-more-row:empty {
+    display: none;
+}
+
+.nw-more-row input {
+    width: 3.6rem;
+    padding: 0.1rem 0.3rem;
+    border: 1px solid var(--line);
+    background: var(--page);
+    color: inherit;
+    font: inherit;
+}
+
+.nw-more-row button {
+    padding: 0.05rem 0.6rem;
+    margin: 0;
+    border: 1px solid var(--line);
+}
+
+.nw-more-row span {
+    white-space: nowrap;
+}
+
+.nw-equation {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    white-space: pre;
 }
 
 .nw-entry[hidden],

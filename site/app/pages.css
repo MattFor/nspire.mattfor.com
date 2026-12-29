@@ -145,6 +145,10 @@
     margin: 0;
 }
 
+.nd-dialog form label[hidden] {
+    display: none;
+}
+
 .nd-dialog label {
     display: grid;
     grid-template-columns: 8.5rem 1fr;

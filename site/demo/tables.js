@@ -144,11 +144,15 @@ export function calculatorMenu({ home, doc, field, enter, actions }) {
     return { menus: JSON.parse(calculator_menu(false)).map(read), open };
 }
 
+/** Commands that are not in the released Nspire Desktop, 1.0.1. Empty this at its next release. */
+const UNRELEASED = /^(insert-slider|text|template-.*|sequence|sequence-custom|diff-eq|zoom-user)$/;
+
 /**
  * A menu of Graphs from the program's own table. `work` gives what a command does here: a function, `true` for a state that
  * is so now, or nothing, which is grey. `names` has other names of commands.
  */
 export function graphsMenu(of, work, names = {}) {
+    const said = (spec, label) => (spec && UNRELEASED.test(spec) ? `${label} (unreleased)` : label);
     const read = (item) => {
         if (item === '-') return item;
         const [label, what, spec] = item;
@@ -160,7 +164,7 @@ export function graphsMenu(of, work, names = {}) {
         }
         const run = spec && work(spec);
         const now = run === true ? { checked: true } : {};
-        return { label: names[spec] ?? label, run, enabled: typeof run === 'function', ...now };
+        return { label: names[spec] ?? said(spec, label), run, enabled: typeof run === 'function', ...now };
     };
     return JSON.parse(graphs_menu(of)).map(read);
 }

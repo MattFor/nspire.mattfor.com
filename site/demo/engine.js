@@ -55,6 +55,56 @@ export class Entries {
         }
     }
     /**
+     * The lines of a field in the window of `size` pixels, `resolution` across, as tail and head in pixels: the slope of
+     * unknown `across` over x, or the direction of the unknowns `across` and `up` at `x`.
+     * @param {Float64Array} window
+     * @param {Float64Array} size
+     * @param {number} resolution
+     * @param {number} across
+     * @param {number} up
+     * @param {number} x
+     * @returns {Float64Array}
+     */
+    directions(window, size, resolution, across, up, x) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF64ToWasm0(window, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayF64ToWasm0(size, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.entries_directions(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, resolution, across, up, x);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v3 = getArrayF64FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export3(r0, r1 * 8, 8);
+            return v3;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The slopes y1′, y2′, … in x and the unknowns.
+     * @param {string[]} texts
+     * @returns {Entries}
+     */
+    static equations(texts) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayJsValueToWasm0(texts, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.entries_equations(retptr, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return Entries.__wrap(r0);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * The slopes of a system at each of `points`.
      * @param {Float64Array} points
      * @returns {Float64Array}
@@ -314,6 +364,32 @@ export class Entries {
             var v1 = getArrayF64FromWasm0(r0, r1).slice();
             wasm.__wbindgen_export3(r0, r1 * 8, 8);
             return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The solution of the equations through `start`, x and the unknowns: x and the unknowns at each `range[2]` from
+     * `range[0]` to `range[1]`. Euler's method does `iterations` steps on the way; none is Runge and Kutta's method.
+     * @param {Float64Array} start
+     * @param {Float64Array} range
+     * @param {number} iterations
+     * @param {number} tolerance
+     * @returns {Float64Array}
+     */
+    solved(start, range, iterations, tolerance) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayF64ToWasm0(start, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayF64ToWasm0(range, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.entries_solved(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, iterations, tolerance);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v3 = getArrayF64FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export3(r0, r1 * 8, 8);
+            return v3;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
@@ -645,6 +721,121 @@ export class Entry {
     }
 }
 if (Symbol.dispose) Entry.prototype[Symbol.dispose] = Entry.prototype.free;
+
+/**
+ * The sequences `u1`, … with their first terms and ranges, and the letters that they read.
+ */
+export class Terms {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        TermsFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_terms_free(ptr, 0);
+    }
+    /**
+     * All sequences: `n, u(n), …` with NaN after each sequence.
+     * @returns {Float64Array}
+     */
+    all() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.terms_all(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayF64FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export3(r0, r1 * 8, 8);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * @returns {string[]}
+     */
+    letters() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.terms_letters(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayJsValueFromWasm0(r0, r1);
+            wasm.__wbindgen_export3(r0, r1 * 4, 4);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * `ranges` has nmin, nmax and nstep of each sequence. The faults are those of the program.
+     * @param {string[]} names
+     * @param {string[]} bodies
+     * @param {string[]} initial
+     * @param {Float64Array} ranges
+     */
+    constructor(names, bodies, initial, ranges) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passArrayJsValueToWasm0(names, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passArrayJsValueToWasm0(bodies, wasm.__wbindgen_export);
+            const len1 = WASM_VECTOR_LEN;
+            const ptr2 = passArrayJsValueToWasm0(initial, wasm.__wbindgen_export);
+            const len2 = WASM_VECTOR_LEN;
+            const ptr3 = passArrayF64ToWasm0(ranges, wasm.__wbindgen_export);
+            const len3 = WASM_VECTOR_LEN;
+            wasm.terms_new(retptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            this.__wbg_ptr = r0;
+            TermsFinalization.register(this, this.__wbg_ptr, this);
+            return this;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * The terms of one sequence over those of another, for n in a range.
+     * @param {string} x
+     * @param {string} y
+     * @param {number} first
+     * @param {number} last
+     * @param {number} step
+     * @returns {Float64Array}
+     */
+    pairs(x, y, first, last, step) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(x, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(y, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.terms_pairs(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, first, last, step);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v3 = getArrayF64FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export3(r0, r1 * 8, 8);
+            return v3;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * @param {number} letter
+     * @param {number} value
+     */
+    set(letter, value) {
+        wasm.terms_set(this.__wbg_ptr, letter, value);
+    }
+}
+if (Symbol.dispose) Terms.prototype[Symbol.dispose] = Terms.prototype.free;
 
 /**
  * The menu of the Calculator, or the part of it that Notes has: `[label, items]`, `[label, what, text]` or `"-"`.
@@ -1291,6 +1482,10 @@ const EntryFinalization =
     typeof FinalizationRegistry === 'undefined'
         ? { register: () => {}, unregister: () => {} }
         : new FinalizationRegistry((ptr) => wasm.__wbg_entry_free(ptr, 1));
+const TermsFinalization =
+    typeof FinalizationRegistry === 'undefined'
+        ? { register: () => {}, unregister: () => {} }
+        : new FinalizationRegistry((ptr) => wasm.__wbg_terms_free(ptr, 1));
 
 function addHeapObject(obj) {
     if (heap_next === heap.length) heap.push(heap.length + 1);

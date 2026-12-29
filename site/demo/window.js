@@ -5,6 +5,7 @@ import { DEMOS, Demo, SOFT, TURN, calm, make, shown, written } from './demo.js';
 import {
     Entries,
     Entry,
+    Terms,
     digits,
     evaluate,
     label,
@@ -579,8 +580,71 @@ const KINDS = {
     function: { heads: (n) => [`f${n}(x)`], read: (t) => Entries.function(t) },
     relation: { heads: () => [''], read: (t) => Entries.relation(t) },
     parametric: { heads: (n) => [`x${n}(t)`, `y${n}(t)`], read: (x, y) => Entries.parametric(x, y) },
-    polar: { heads: (n) => [`r${n}(θ)`], read: (t) => Entries.polar(t) }
+    polar: { heads: (n) => [`r${n}(θ)`], read: (t) => Entries.polar(t) },
+    sequence: {
+        heads: (n) => [`u${n}(n)`, 'Initial Terms:'],
+        plot: true,
+        read(body, initial, { n, range }) {
+            // The page's sequences know each other
+            const others = this.lines.filter((line) => line.kind === 'sequence' && line.n !== n);
+            sequences([...others, { n, texts: [body, initial], range }]).free();
+            this.forget();
+            return {
+                letters: () => this.terms.letters(),
+                set: (i, v) => this.terms.set(i, v),
+                free: () => this.forget()
+            };
+        }
+    },
+    custom: {
+        heads: (n) => [`p${n}  x←`, 'y←'],
+        plot: true,
+        read(x, y, { range }) {
+            const known = [x, y].every((name) =>
+                this.lines.some((line) => line.kind === 'sequence' && `u${line.n}` === sequenceOf(name))
+            );
+            if (!known) throw 'Invalid input. Type the name of a sequence, such as u1.';
+            sequences([{ n: 1, texts: ['1', ''], range }]).free();
+            return NOTHING;
+        }
+    },
+    scatter: {
+        heads: (n) => [`s${n}  x←`, 'y←'],
+        plot: true,
+        read(x, y) {
+            if (![x, y].every((name) => Array.isArray(this.doc.get(name)))) throw 'Invalid input.';
+            return NOTHING;
+        }
+    },
+    diffeq: { heads: (n) => [`y${n}′`], plot: true, read: (...texts) => Entries.equations(texts.slice(0, -1)) }
 };
+/** A graph without letters. */
+const NOTHING = { letters: () => [], set() {}, free() {} };
+const sequenceOf = (text) =>
+    text
+        .trim()
+        .toLowerCase()
+        .replace(/\(n\)$/, '');
+const sequences = (lines) =>
+    new Terms(
+        lines.map((line) => `u${line.n}`),
+        lines.map((line) => written(line.texts[0])),
+        lines.map((line) => written(line.texts[1])),
+        Float64Array.from(lines.flatMap((line) => line.range))
+    );
+const STARTS = { x: '', y: [] };
+/** What the program sets for new differential equations. */
+const EQUATIONS = {
+    method: 'Euler',
+    iterations: 1,
+    tolerance: 0.001,
+    field: 'Slope',
+    axes: null,
+    range: [-10, 10, 0.1],
+    resolution: 14,
+    at: 0
+};
+const POINTS = ['Circle', 'Empty circle', 'Square', 'Empty square', 'Cross', 'Plus'];
 
 /** What Analyze Graph can find, as the engine counts them. */
 const FINDS = ['Zero', 'Minimum', 'Maximum', 'Intersection', 'Inflection'];
@@ -626,11 +690,12 @@ const nameable = (text) => plainly(text).letters.join() === text;
 
 /** Graphs. */
 class Graphs extends Demo {
-    constructor(win, place, { lines = [], half = 10, centre = [0, 0], letters = {} }) {
+    constructor(win, place, { lines = [], half = 10, centre = [0, 0], letters = {}, names }) {
         super(place, half);
         Object.assign(this, { win, doc: win.doc, ranges: letters, lines: [], knobs: [], user: { half, centre } });
         const { board } = this;
         board.centre = [...centre];
+        board.names = names;
         // The letters of all graphs that have a slider
         this.sliding = new Set();
         // The sliders that stand there without a graph, and the texts
@@ -668,8 +733,17 @@ class Graphs extends Demo {
         this.heads = [0, 1].map(() => make('span', { className: 'nw-head' }));
         this.entry = make('div', { className: 'nw-entry' });
         this.fields.forEach((field, i) => this.entry.append(this.heads[i], field.el));
+        // The range of a sequence, or the starts of differential equations
+        this.more = make('div', { className: 'nw-more-row' });
+        this.entry.append(this.more);
+        this.draft = { texts: [], starts: [{ ...STARTS, y: [] }], settings: EQUATIONS };
         this.controls.append(this.entry, this.says);
-        for (const { kind = 'function', texts } of lines) this.put(kind, this.free(kind), texts);
+        for (const { kind = 'function', texts, ...more } of lines) {
+            this.put(kind, this.free(kind), texts, more);
+            if (kind !== 'diffeq') continue;
+            const start = ([x, ...y]) => ({ x: String(x), y: y.map(String) });
+            this.draft = { texts: [...texts], starts: more.starts.map(start), settings: more.settings };
+        }
         this.edit(this.lines[0]?.kind ?? 'function', this.lines[0]?.n ?? this.free('function'));
         this.off = this.doc.on('change', (name, from) => from !== this && this.follow(name));
         board.axes = () => axes(board);
@@ -687,7 +761,9 @@ class Graphs extends Demo {
             );
         this.ways = ways;
         board.drag({
-            move: (at, [dx, dy]) => {
+            holds: (at) => !this.tool && !this.trace && this.grip(at),
+            move: (at, [dx, dy], grip) => {
+                if (grip) return this.pull(grip, board.at(...at));
                 if (this.trace) return this.aim(board.at(...at)[0]);
                 if (this.tool) return this.reach(at);
                 this.zoomed = null;
@@ -729,6 +805,27 @@ class Graphs extends Demo {
         if (this.knobs.length) this.play();
     }
 
+    /** The start of a solution under the pointer: it can be pulled. */
+    grip([px, py]) {
+        const line = this.line('diffeq');
+        if (!line || line.hidden) return null;
+        const { axes } = line.settings;
+        const own = axes?.map((name) => (name === 'x' ? 0 : Number(name.slice(1))));
+        for (const start of line.starts)
+            for (const at of own ? [own] : line.texts.map((_, i) => [0, i + 1])) {
+                const [x, y] = this.board.px(...at.map((i) => start[i]));
+                if (Math.hypot(x - px, y - py) < 16) return { line, start, at };
+            }
+        return null;
+    }
+
+    pull({ line, start, at }, place) {
+        at.forEach((i, side) => (start[i] = Number(digits(place[side], 3).replace(/\.$/, '').replace('−', '-'))));
+        this.draft.starts = line.starts.map(([x, ...y]) => ({ x: String(x), y: y.map(String) }));
+        if (this.at.kind === 'diffeq') this.more.replaceChildren(...this.rows('diffeq', this.at.n));
+        this.redraw();
+    }
+
     sliderMenu(knob, x, y) {
         popup(this.win.el, x, y, [
             { label: 'Settings...', run: () => this.slide(knob) },
@@ -750,12 +847,31 @@ class Graphs extends Demo {
     }
 
     line(kind, n) {
-        return this.lines.find((line) => line.kind === kind && line.n === n);
+        // The differential equations are one graph
+        return this.lines.find((line) => line.kind === kind && (line.n === n || kind === 'diffeq'));
+    }
+
+    /** The sequences of the page, ready to work out. */
+    get terms() {
+        if (this.made) return this.made;
+        this.made = sequences(this.lines.filter((line) => line.kind === 'sequence'));
+        this.made
+            .letters()
+            .forEach((name, i) =>
+                this.made.set(i, this.sliding.has(name) ? (this.values?.[name] ?? 1) : this.doc.value(name))
+            );
+        return this.made;
+    }
+
+    forget() {
+        this.made?.free();
+        this.made = null;
     }
 
     /** The next name that neither the page nor the document uses. */
     free(kind) {
         const held = this.doc.held();
+        if (kind === 'diffeq') return Math.min(this.line(kind)?.texts.length ?? 0, 7) + 1;
         for (let n = 1; ; n++) {
             const [head] = KINDS[kind].heads(n);
             if (!this.line(kind, n) && !(head && held.has(head))) return n;
@@ -763,13 +879,13 @@ class Graphs extends Demo {
     }
 
     /** Draws an entry; throws its fault as text. */
-    put(kind, n, texts, label) {
+    put(kind, n, texts, more = {}) {
         this.doc.open();
-        const entries = KINDS[kind].read(...texts.map(written));
         const old = this.line(kind, n);
+        const entries = KINDS[kind].read.call(this, ...texts.map(written), { ...old, n, ...more });
         old?.entries.free();
         const line = old ?? { kind, n, colour: COLOURS[this.lines.length % COLOURS.length] };
-        Object.assign(line, { texts, entries, label });
+        Object.assign(line, { texts, entries, label: null, ...more });
         if (!old) this.lines.push(line);
         for (const name of entries.letters()) {
             const value = this.doc.value(name);
@@ -777,7 +893,8 @@ class Graphs extends Demo {
             if (Number.isNaN(value)) this.sliding.add(name);
             else entries.set(entries.letters().indexOf(name), value);
         }
-        KINDS[kind].heads(n).forEach((head, i) => head && this.doc.define(head, written(texts[i]), this));
+        if (!KINDS[kind].plot)
+            KINDS[kind].heads(n).forEach((head, i) => head && this.doc.define(head, written(texts[i]), this));
         this.letters(this.ranges);
         this.tell();
         this.show();
@@ -827,6 +944,8 @@ class Graphs extends Demo {
         } else if (!knob) this.give(name, value);
         const held = this.doc.held();
         for (const { kind, n, texts } of [...this.lines]) {
+            // Lists are read at each drawing, functions in a sequence too
+            if (KINDS[kind].plot) continue;
             const now = KINDS[kind].heads(n).map((head, i) => (head && held.get(head)) || texts[i]);
             const uses = texts.some((text) => text.toLowerCase().includes(`${name}(`));
             if (
@@ -851,7 +970,7 @@ class Graphs extends Demo {
                 if (line.hidden && this.tool?.kind !== 'Hide/Show') return [];
                 const button = make('button', { type: 'button', title: 'Edit' });
                 button.style.color = shown(line.colour);
-                if (line.label) button.append(line.label);
+                if (line.label || KINDS[line.kind].plot) button.append(...this.title(line));
                 else
                     KINDS[line.kind].heads(line.n).forEach((head, i) => {
                         const text = written(line.texts[i]);
@@ -873,50 +992,353 @@ class Graphs extends Demo {
         this.describe(`Graph of ${this.lines.map((line) => line.texts.join(', ')).join('; ')}`);
     }
 
+    /** The label of a graph that is no entry in x and y. */
+    title({ kind, n, texts, label }) {
+        const { size } = this.win;
+        const [x, y] = texts;
+        if (label) return [label];
+        if (kind === 'sequence') return [maths(`u${n}(n)=${written(x)}`, size)];
+        if (kind === 'scatter') return [`s${n}(${x}, ${y})`];
+        if (kind === 'custom') return [`p${n}(${[x, y].map((name) => `${sequenceOf(name)}(n)`).join(', ')})`];
+        return texts.map((text, i) =>
+            make('span', { className: 'nw-equation' }, maths(`y${i + 1}`, size), '′ = ', maths(written(text), size))
+        );
+    }
+
+    /** The small fields under the entry line: nmin, nmax and nstep, or a start for each solution. */
+    rows(kind, n) {
+        const field = (name, value, change) => {
+            const input = make('input', { type: 'text', value, autocomplete: 'off', spellcheck: false });
+            input.setAttribute('aria-label', name);
+            input.oninput = () => change?.(input.value);
+            input.onkeydown = (e) => {
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                this.enter();
+            };
+            return input;
+        };
+        if (kind === 'sequence' || kind === 'custom') {
+            const { range = [1, 99, 1] } = this.line(kind, n) ?? {};
+            const [low, high, step] = ['nmin', 'nmax', 'nstep'].map((name, i) => field(name, String(range[i])));
+            return [make('span', {}, low, ' ≤ n ≤ ', high), make('span', {}, 'nstep = ', step)];
+        }
+        if (kind !== 'diffeq') return [];
+        const { draft } = this;
+        const button = (text, name, run) => {
+            const b = make('button', { type: 'button', textContent: text, title: name, onclick: run });
+            b.setAttribute('aria-label', name);
+            return b;
+        };
+        const starts = draft.starts.map((start, i) =>
+            make(
+                'span',
+                {},
+                `(x₀, y${n}₀): (`,
+                field(`x of start ${i + 1}`, start.x, (v) => (start.x = v)),
+                ', ',
+                field(`y${n} of start ${i + 1}`, start.y[n - 1] ?? '', (v) => (start.y[n - 1] = v)),
+                ')'
+            )
+        );
+        const add = button('+', 'Add Initial Conditions', () => {
+            draft.starts.push({ ...STARTS, y: [] });
+            this.edit(kind, n);
+            this.more.querySelectorAll('span:last-of-type input')[0].focus();
+        });
+        add.disabled = draft.starts.length > 3;
+        return [...starts, add, button('…', 'Differential Equation', () => this.equationSettings())];
+    }
+
     /** The entry line shows a graph or a free name. */
     edit(kind, n) {
         this.at = { kind, n };
+        this.entry.classList.toggle('rows', Boolean(KINDS[kind].plot));
+        this.more.replaceChildren(...this.rows(kind, n));
         const heads = KINDS[kind].heads(n);
         const line = this.line(kind, n);
         this.fields.forEach((field, i) => {
             field.el.hidden = this.heads[i].hidden = i >= heads.length;
             if (i >= heads.length) return;
-            this.heads[i].replaceChildren(...(heads[i] ? [maths(heads[i], this.win.size), '='] : []));
+            const said = /[←:]$/.test(heads[i]) ? heads[i] : maths(heads[i], this.win.size);
+            this.heads[i].replaceChildren(...(heads[i] ? [said, /←$/.test(heads[i]) ? '' : '='] : []));
             this.heads[i].style.color = line ? shown(line.colour) : '';
             field.area.setAttribute('aria-label', heads[i] ? `${heads[i]}=` : 'Relation');
-            field.text = line?.texts[i] ?? '';
+            field.text = (kind === 'diffeq' ? this.draft.texts[n - 1] : line?.texts[i]) ?? '';
         });
         this.says.textContent = '';
     }
 
     step(by, i) {
         const { kind, n } = this.at;
-        if (kind === 'parametric' && i !== (by > 0 ? 1 : 0)) this.fields[i + by].area.focus({ preventScroll: true });
-        else if (n + by >= 1 && n + by <= 99) this.edit(kind, n + by);
+        const two = KINDS[kind].heads(n).length > 1;
+        if (kind === 'diffeq') this.draft.texts[n - 1] = this.fields[0].text;
+        if (two && i !== (by > 0 ? 1 : 0)) this.fields[i + by].area.focus({ preventScroll: true });
+        else if (n + by >= 1 && n + by <= (kind === 'diffeq' ? 8 : 99)) this.edit(kind, n + by);
         return true;
     }
 
     enter() {
         const { kind, n } = this.at;
         const texts = this.fields.slice(0, KINDS[kind].heads(n).length).map((field) => field.text);
+        if (kind === 'diffeq') return this.equate(texts[0]);
         const old = this.line(kind, n);
         if (texts.every((text) => !text)) {
             if (old) this.remove(old);
             return;
         }
-        if (kind === 'parametric' && !texts[1]) {
+        if (texts.length > 1 && kind !== 'sequence' && !texts[1]) {
             this.fields[1].area.focus({ preventScroll: true });
             return;
         }
         this.board.used?.();
         this.settle();
+        const range = [...this.more.querySelectorAll('input')].map((input) => numeric(input.value));
         try {
-            this.put(kind, n, texts);
+            this.put(kind, n, texts, range.length ? { range } : {});
             // A new graph is ready: the line waits for the next one
             this.edit(kind, old ? n : this.free(kind));
         } catch (fault) {
-            this.says.textContent = typeof fault === 'string' ? fault : 'This entry has no graph.';
+            this.fault(fault);
         }
+    }
+
+    fault(fault) {
+        this.says.textContent = typeof fault === 'string' ? fault : 'This entry has no graph.';
+    }
+
+    /** Enter in a differential equation: all equations with their starts become one graph. */
+    equate(text) {
+        const { n } = this.at;
+        const { draft } = this;
+        draft.texts[n - 1] = text;
+        const count = 1 + draft.texts.findLastIndex(Boolean);
+        const old = this.line('diffeq');
+        this.board.used?.();
+        this.settle();
+        try {
+            if (!count) {
+                if (old) this.remove(old);
+                else throw 'No differential equation defined';
+                return;
+            }
+            const texts = Array.from({ length: count }, (_, i) => draft.texts[i] ?? '');
+            // An unknown without its equation comes next
+            const whole = Entries.equations(texts.map((t) => written(t || '0')));
+            const other = Number(whole.letters().find((name) => /^y[1-8]$/.test(name))?.[1]);
+            whole.free();
+            const open = other || texts.indexOf('') + 1;
+            if (open) {
+                this.edit('diffeq', open);
+                this.focus();
+                return;
+            }
+            const starts = draft.starts.flatMap(({ x, y }) => {
+                const all = [x, ...texts.map((_, i) => y[i] ?? '')];
+                const given = all.filter(Boolean).length;
+                if (!given) return [];
+                if (given <= count) throw 'Wrong number of initial conditions';
+                const start = all.map(numeric);
+                if (!start.every(Number.isFinite)) throw 'Invalid initial condition value';
+                return [start];
+            });
+            this.put('diffeq', 1, texts, { starts, settings: draft.settings });
+            this.edit('diffeq', n);
+        } catch (fault) {
+            this.fault(fault);
+        }
+    }
+
+    /** The dialog behind the … of a differential equation. */
+    async equationSettings() {
+        const { draft } = this;
+        const { method, iterations, tolerance, field, axes, range, resolution, at } = draft.settings;
+        const count = Math.max(1 + draft.texts.findLastIndex(Boolean), this.at.n);
+        const names = ['x', ...Array.from({ length: count }, (_, i) => `y${i + 1}`)];
+        const plain = (v) => digits(v, 6).replace(/\.$/, '');
+        const custom = (values) => values[4] !== 'Custom';
+        const answer = await form(
+            this.win.el,
+            'Differential Equation',
+            [
+                { label: 'Solution Method:', options: ['Euler', 'Runge-Kutta'], value: method },
+                {
+                    label: 'Iterations Between Plot Step:',
+                    value: plain(iterations),
+                    off: ([method]) => method !== 'Euler'
+                },
+                { label: 'Error Tolerance:', value: plain(tolerance), off: ([method]) => method === 'Euler' },
+                { label: 'Field:', options: ['None', 'Slope', 'Direction'], value: field },
+                {
+                    label: 'Axes:',
+                    options: ['Default (x and y)', 'Custom'],
+                    value: axes ? 'Custom' : 'Default (x and y)',
+                    off: () => count < 2
+                },
+                { label: 'x←', options: names, value: axes?.[0] ?? 'y1', off: custom },
+                { label: 'y←', options: names, value: axes?.[1] ?? names[2] ?? 'y1', off: custom },
+                { label: 'Plot Start:', value: plain(range[0]) },
+                { label: 'Plot End:', value: plain(range[1]) },
+                { label: 'Plot Step:', value: plain(range[2]) },
+                { label: 'Field Resolution:', value: plain(resolution) },
+                { label: 'Direction Field at x=', value: plain(at), off: (values) => values[3] !== 'Direction' }
+            ],
+            (values) => {
+                const [iterations, tolerance, start, end, step, resolution, at] = [1, 2, 7, 8, 9, 10, 11].map((i) =>
+                    numeric(values[i])
+                );
+                const axes = values[4] === 'Custom' ? [values[5], values[6]] : null;
+                const whole = (v, most) => Number.isInteger(v) && v >= 1 && v <= most;
+                if (!Number.isFinite(start)) throw 'Invalid plot start';
+                if (!(end > start) || end === Infinity) throw 'Invalid plot end';
+                if (!(step > 0) || (end - start) / step > 100000) throw 'Invalid plot step';
+                if (!whole(resolution, 100)) throw 'Invalid field resolution';
+                if (!whole(iterations, 1000)) throw 'Invalid iterations between steps';
+                if (!(tolerance > 0) || tolerance === Infinity) throw 'Invalid error tolerance';
+                if (!Number.isFinite(at)) throw 'Invalid direction field';
+                if (axes && axes[0] === axes[1]) throw 'Custom axes cannot be identical';
+                if (values[3] === 'Direction' && axes?.includes('x'))
+                    throw 'Custom axis for direction field cannot be x';
+                return {
+                    method: values[0],
+                    iterations,
+                    tolerance,
+                    field: values[3],
+                    axes,
+                    range: [start, end, step],
+                    resolution,
+                    at
+                };
+            }
+        );
+        if (!answer) return;
+        draft.settings = answer;
+        if (this.line('diffeq')) this.equate(this.fields[0].text);
+    }
+
+    /** The field and the solutions of the differential equations. */
+    solutions(board, line, part) {
+        const { ctx, width, height } = board;
+        const { entries, texts, starts, settings } = line;
+        const { method, iterations, tolerance, field, axes, range, resolution, at } = settings;
+        const own = axes?.map((name) => (name === 'x' ? 0 : Number(name.slice(1))));
+        const pair = own ?? (texts.length === 2 ? [1, 2] : null);
+        const directed = field === 'Direction' && pair && !pair.includes(0);
+        if (directed || (field === 'Slope' && texts.length === 1)) {
+            const lines = entries.directions(
+                Float64Array.from(board.window),
+                Float64Array.of(width, height),
+                resolution,
+                ...(directed ? pair : [1, 0]),
+                at
+            );
+            ctx.beginPath();
+            for (let i = 0; i < lines.length; i += 4) {
+                const [ax, ay, bx, by] = lines.subarray(i, i + 4);
+                ctx.moveTo(ax, ay);
+                ctx.lineTo(bx, by);
+                if (!directed) continue;
+                const [dx, dy] = [(bx - ax) * 0.3, (by - ay) * 0.3];
+                ctx.moveTo(bx - dx - dy * 0.6, by - dy + dx * 0.6);
+                ctx.lineTo(bx, by);
+                ctx.lineTo(bx - dx + dy * 0.6, by - dy - dx * 0.6);
+            }
+            ctx.strokeStyle = board.ink;
+            ctx.lineWidth = 1.25;
+            ctx.globalAlpha *= 0.55;
+            ctx.stroke();
+            ctx.globalAlpha = line.hidden ? 0.3 : 1;
+        }
+        const size = texts.length + 1;
+        const shows = own ? [own] : texts.map((_, i) => [0, i + 1]);
+        const all = [];
+        for (const start of starts) {
+            const path = entries.solved(
+                Float64Array.from(start),
+                Float64Array.from(range),
+                method === 'Euler' ? iterations : 0,
+                tolerance
+            );
+            for (const [a, b] of shows) {
+                const points = [];
+                for (let i = 0; i < path.length; i += size) points.push(path[i + a], path[i + b]);
+                all.push({ points, from: [start[a], start[b]] });
+            }
+        }
+        all.forEach(({ points, from }, i) => {
+            const at = COLOURS.indexOf(line.colour);
+            const paint = shown(i ? COLOURS[(Math.max(at, 0) + i) % COLOURS.length] : line.colour);
+            this.pen(line, 2);
+            board.curves(points, paint, part, 2 * (1 + 2 * (line.weight ?? 0)));
+            board.dot(...from, 5, paint);
+        });
+        line.points = all.flatMap(({ points }) => [...points, NaN, NaN]);
+    }
+
+    /** A plot: a mark for each pair, joined or not. */
+    dots(board, line) {
+        const { ctx } = board;
+        const { kind, n, texts, colour, mark = 0, joined, range } = line;
+        const paint = shown(colour);
+        let first = 0;
+        let points = [];
+        if (kind === 'scatter') {
+            const [x, y] = texts.map((name) => this.doc.get(name));
+            if (Array.isArray(x) && Array.isArray(y))
+                points = x.slice(0, y.length).flatMap((v, i) => (v == null || y[i] == null ? [] : [v, y[i]]));
+        } else if (kind === 'custom') points = this.terms.pairs(...texts.map(sequenceOf), ...range);
+        else {
+            const all = this.terms.all();
+            let at = this.lines.filter((other) => other.kind === 'sequence').findIndex((other) => other.n === n);
+            let from = 0;
+            while (at--) from = all.findIndex((v, i) => i >= from && Number.isNaN(v)) + 2;
+            points = all.subarray(
+                from,
+                all.findIndex((v, i) => i >= from && Number.isNaN(v))
+            );
+            first = texts[1] ? texts[1].split(',').length : 0;
+        }
+        line.points = points;
+        if (joined) board.curves(points, paint, 1, 2);
+        const [round, filled] = [mark < 2, mark === 0 || mark === 2];
+        for (let i = 0; i < points.length; i += 2) {
+            const [x, y] = board.px(points[i], points[i + 1]);
+            if (!(Math.abs(x) < 1e4 && Math.abs(y) < 1e4)) continue;
+            // The terms that are given stand in green
+            ctx.fillStyle = ctx.strokeStyle = i / 2 < first ? shown(0x008000) : paint;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            if (round) ctx.arc(x, y, 3.5, 0, TURN);
+            else if (mark < 4) ctx.rect(x - 3, y - 3, 6, 6);
+            else {
+                const [a, b] = mark === 4 ? [3, 3] : [4, 0];
+                ctx.moveTo(x - a, y - b);
+                ctx.lineTo(x + a, y + b);
+                ctx.moveTo(x - b, y + a);
+                ctx.lineTo(x + b, y - a);
+            }
+            if (filled) ctx.fill();
+            else ctx.stroke();
+        }
+    }
+
+    /** The dashes of a line. */
+    pen({ style = 0, weight = 0 }, width) {
+        const wide = width * (1 + 2 * weight);
+        this.board.ctx.setLineDash([[], [wide, 2 * wide], [3 * wide, 2 * wide]][style]);
+        return wide;
+    }
+
+    zoomData() {
+        const range = (values) => {
+            const [low, high] = [Math.min(...values), Math.max(...values)];
+            const more = high > low ? (high - low) / 10 : Math.max(Math.abs(low), 1) / 10;
+            return [low - more, high + more];
+        };
+        const points = this.lines.filter((l) => l.kind === 'scatter' && !l.hidden).flatMap((l) => [...l.points]);
+        if (!points.length) return;
+        this.keep();
+        this.show4([0, 1].flatMap((side) => range(points.filter((_, i) => i % 2 === side))));
     }
 
     remove(line) {
@@ -924,7 +1346,14 @@ class Graphs extends Demo {
         this.lines = this.lines.filter((other) => other !== line);
         this.found = this.found.filter((f) => f.line !== line && f.other !== line);
         // The function goes with its graph
-        for (const head of KINDS[line.kind].heads(line.n)) if (head) this.doc.set(head.replace(/\(.*/, ''), undefined);
+        if (!KINDS[line.kind].plot)
+            for (const head of KINDS[line.kind].heads(line.n))
+                if (head) this.doc.set(head.replace(/\(.*/, ''), undefined);
+        // A plot of two sequences needs both
+        if (line.kind === 'sequence')
+            for (const plot of this.lines.filter((l) => l.kind === 'custom'))
+                if (plot.texts.some((text) => sequenceOf(text) === `u${line.n}`)) this.remove(plot);
+        if (line.kind === 'diffeq') this.draft = { ...this.draft, texts: [], starts: [{ ...STARTS, y: [] }] };
         this.use(null);
         this.letters(this.ranges);
         this.show();
@@ -935,14 +1364,21 @@ class Graphs extends Demo {
         const { ctx, width, height } = board;
         const quick = this.moving || this.glides.size > 0 || board.dragged;
         board.axes();
+        // The names of the graphs leave room for the numbers of an axis at the edge
+        this.names.classList.toggle('up', board.px(0, 0)[1] > height - 24);
         if (this.lines[0]?.kind === 'relation' && this.knobs.length) this.map(board, part, quick);
         for (const line of this.lines) {
-            const { kind, entries, colour, hidden, weight = 0, style = 0 } = line;
+            const { kind, entries, colour, hidden } = line;
             if (hidden && this.tool?.kind !== 'Hide/Show') continue;
             const paint = shown(colour);
-            const wide = (kind === 'polar' ? 1.75 : 2) * (1 + 2 * weight);
             ctx.globalAlpha = hidden ? 0.3 : 1;
-            ctx.setLineDash([[], [wide, 2 * wide], [3 * wide, 2 * wide]][style]);
+            if (KINDS[kind].plot) {
+                ctx.setLineDash([]);
+                if (kind === 'diffeq') this.solutions(board, line, part);
+                else this.dots(board, line);
+                continue;
+            }
+            const wide = this.pen(line, kind === 'polar' ? 1.75 : 2);
             const grown = kind === 'parametric' || kind === 'polar' ? 1 : part;
             if (kind === 'function') line.points = entries.graph(...board.window, Math.ceil(width));
             if (kind === 'relation') line.points = entries.curves(...board.window, width, height, quick ? 5 : 3);
@@ -1415,6 +1851,10 @@ class Graphs extends Demo {
             relation: add('relation'),
             parametric: add('parametric'),
             polar: add('polar'),
+            'scatter-plot': add('scatter'),
+            sequence: add('sequence'),
+            'sequence-custom': add('custom'),
+            'diff-eq': add('diffeq'),
             'window-settings': () => this.windowSettings(),
             'zoom-box': () => this.use('Zoom – Box', (tool) => this.box(tool)),
             'zoom-in': () => this.zoom(0.5),
@@ -1423,6 +1863,7 @@ class Graphs extends Demo {
             'zoom-quadrant-1': () => this.preset(12, [8, 16 / 3]),
             'zoom-user': () => this.preset(this.user.half, this.user.centre, this.user.tall),
             'zoom-trig': () => this.preset(TURN, [0, 0]),
+            'zoom-data': lines.some((l) => l.kind === 'scatter' && !l.hidden) && (() => this.zoomData()),
             'zoom-fit': functions && (() => this.zoomFit()),
             'zoom-square': () => this.preset(board.half, board.centre),
             'zoom-decimal': () => {
@@ -1450,7 +1891,7 @@ class Graphs extends Demo {
         const { board, entry, commands } = this;
         const template = (command) => async () => {
             const made = await templateDialog(this.win.el, command);
-            if (made) this.put('relation', this.free('relation'), [made[0]], made[1]);
+            if (made) this.put('relation', this.free('relation'), [made[0]], { label: made[1] });
         };
         return graphsMenu('', (c) => (c.startsWith('template-') ? template(c) : commands[c]), {
             'entry-line': entry.hidden ? 'Show Entry Line' : 'Hide Entry Line',
@@ -1475,7 +1916,8 @@ class Graphs extends Demo {
                   'picked-edit': () => {
                       this.edit(line.kind, line.n);
                       this.focus();
-                  }
+                  },
+                  ...(line.kind !== 'function' && { 'graph-trace': false, 'trace-all': false })
               };
         const colour = (command) => () => {
             line.colour = LINE_COLOURS[command];
@@ -1513,8 +1955,10 @@ class Graphs extends Demo {
         for (const line of this.lines) {
             if (line.hidden && this.tool?.kind !== 'Hide/Show') continue;
             const { points = [] } = line;
-            for (let i = 2; i < points.length; i += 2) {
-                const [ax, ay] = this.board.px(points[i - 2], points[i - 1]);
+            const dots = KINDS[line.kind].plot && line.kind !== 'diffeq' && !line.joined;
+            for (let i = dots ? 0 : 2; i < points.length; i += 2) {
+                const from = dots ? i : i - 2;
+                const [ax, ay] = this.board.px(points[from], points[from + 1]);
                 const [dx, dy] = this.board.px(points[i], points[i + 1]).map((v, j) => v - [ax, ay][j]);
                 const along = ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1);
                 const t = Math.min(Math.max(along, 0), 1);
@@ -1548,6 +1992,20 @@ class Graphs extends Demo {
 
     async attributes(line) {
         this.use(null);
+        if (KINDS[line.kind].plot && line.kind !== 'diffeq') {
+            const ways = ['Not connected', 'Connected'];
+            const answer = await ask(this.win.el, 'Attributes', {
+                fields: [
+                    { label: 'Point style:', options: POINTS, value: POINTS[line.mark ?? 0] },
+                    { label: 'Points:', options: ways, value: ways[Number(line.joined ?? 0)] }
+                ]
+            });
+            if (!answer) return;
+            line.mark = POINTS.indexOf(answer[0]);
+            line.joined = answer[1] === ways[1];
+            this.redraw();
+            return;
+        }
         const [weights, styles] = [
             ['Thin', 'Medium', 'Thick'],
             ['Continuous', 'Dotted', 'Dashed']
@@ -1783,8 +2241,9 @@ function axes(board) {
         ctx.strokeText(text, x, y);
         ctx.fillText(text, x, y);
     };
-    write('right', 'x', width - 4, oy - 9);
-    write('left', 'y', ox + 9, 13);
+    const [xname, yname] = board.names ?? ['x', 'y'];
+    write('right', xname, width - 4, oy - 9);
+    write('left', yname, ox + 9, 13);
     if (board.unnumbered) return;
     const row = Math.min(Math.max(oy + 17, 14), height - 6);
     const column = Math.min(Math.max(ox - 7, 40), width - 4);
@@ -1797,7 +2256,8 @@ function axes(board) {
     write('left', end(xmin), 3, row);
     write('right', end(xmax), width - 3, row);
     write('right', end(ymax), column - 5, 13);
-    write('right', end(ymin), column, height - 5);
+    // With both axes outside, two numbers want the same corner
+    write('right', end(ymin), column, row > height - 24 && column < 60 ? height - 24 : height - 5);
 }
 
 /** A page with one of the drawings of the website: a surface or a field of slopes. */
@@ -1891,7 +2351,6 @@ const APPS = {
     graphs: ['Graphs', Graphs],
     geometry: ['Geometry', Mounted],
     surface: ['3D Graphing', Drawing],
-    slopes: ['Graphs', Drawing],
     sheet: ['Lists & Spreadsheet', Mounted],
     statistics: ['Data & Statistics', Mounted],
     notes: ['Notes', Mounted],
@@ -1924,17 +2383,6 @@ const LAYOUTS = [
 /** The layout after an application has gone: by the layout before and by its pane. */
 const AFTER = { 3: [1, 2, 2], 4: [2, 2, 1], 5: [1, 2, 1], 6: [2, 1, 1], 7: [3, 3, 4, 4] };
 
-const GRAPH_MENUS = [
-    'Actions',
-    'View',
-    'Graph Entry/Edit',
-    'Window / Zoom',
-    'Trace',
-    'Analyze Graph',
-    'Table',
-    'Geometry',
-    'Settings...'
-];
 const SURFACE_MENUS = ['Actions', 'View', '3D Graph Entry/Edit', 'Range / Zoom', 'Trace', 'Settings...'];
 
 /** The document that stands open. A page has a name, its picture for the page sorter and its applications. */
@@ -1982,8 +2430,36 @@ const PAGES = [
         ]
     },
     { name: 'Conics from folds', still: 'folds', apps: [['geometry', { file: 'geometry' }]] },
-    { name: 'Möbius strip', still: 'strip', apps: [['surface', { demo: 'strip', menus: SURFACE_MENUS }]] },
-    { name: 'Van der Pol equation', still: 'field', apps: [['slopes', { demo: 'field', menus: GRAPH_MENUS }]] },
+    { name: 'Möbius strip (unreleased)', still: 'strip', apps: [['surface', { demo: 'strip', menus: SURFACE_MENUS }]] },
+    {
+        name: 'Van der Pol equation (unreleased)',
+        still: 'field',
+        apps: [
+            [
+                'graphs',
+                {
+                    lines: [
+                        {
+                            kind: 'diffeq',
+                            texts: ['y2', 'μ*(1-y1^2)*y2-y1'],
+                            starts: [[0, 0.5, 0]],
+                            settings: {
+                                ...EQUATIONS,
+                                method: 'Runge-Kutta',
+                                field: 'Direction',
+                                axes: ['y1', 'y2'],
+                                range: [0, 40, 0.05],
+                                resolution: 26
+                            }
+                        }
+                    ],
+                    half: 5.2,
+                    names: ['y1', 'y2'],
+                    letters: { μ: [0, 4, 0.1, 1, 26] }
+                }
+            ]
+        ]
+    },
     {
         name: 'Rose',
         still: 'rose',

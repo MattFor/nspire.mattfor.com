@@ -7,7 +7,7 @@ All four programs are open source under the MIT licence and run on Linux without
 ## Pages
 
 - [Home](https://nspire.mattfor.com/): live Nspire Desktop window in the browser, exact answers, overview of the four programs and Linux downloads.
-- [Mathematics](https://nspire.mattfor.com/mathematics/): interactive geometry, polar curves, exact CAS, Kepler regression, 3D surfaces, differential equations, Python and sequences.
+- [Mathematics](https://nspire.mattfor.com/mathematics/): interactive geometry, polar curves, exact CAS, Kepler regression, Python, and 3D surfaces, differential equations and sequences (these three are unreleased in Nspire Desktop).
 - [Nspire Desktop](https://nspire.mattfor.com/nspire-desktop/): desktop software that opens, edits and saves TI-Nspire `.tns` documents, with feature counts and questions.
 - [Nspire Driver](https://nspire.mattfor.com/nspire-driver/): USB automount as a drive, `nspire` CLI, screenshots, backups, OS updates and a Wine bridge.
 - [Nspire MCP](https://nspire.mattfor.com/nspire-mcp/): MCP server giving AI agents access to connected TI-Nspire calculators.

@@ -5,6 +5,8 @@
 mod calc;
 #[cfg(not(test))]
 mod menus;
+#[cfg(not(test))]
+mod terms;
 
 /// The tables of the program that need no window toolkit, from its own files.
 #[cfg(not(test))]
@@ -12,10 +14,12 @@ mod menus;
 #[path = "../../../vendor/crates/nspire-desktop/src/model"]
 mod model {
 	pub mod calcmenu;
+	pub mod diffeq;
 	pub mod geometrymenu;
 	pub mod graphsmenu;
 	pub mod keypad;
 	pub mod mathwiz;
+	pub mod sequence;
 	pub mod symbols;
 	pub mod template;
 	pub mod wizards;
@@ -89,6 +93,8 @@ use nspire_geo::{Def, Figure, Pt, Shape};
 use nspire_math::eval::{CompiledFunction, Environment, Slot, UserFunction, Value, compile_with};
 use nspire_math::format::AngleMode;
 use nspire_math::{BinaryOp, MathNode, parse, same_name};
+#[cfg(not(test))]
+use nspire_plot::Viewport;
 use nspire_plot::ode::{Method, solve};
 use nspire_plot::space::{Camera, Colouring, Item, Look, Mesh, Show, Space, picture};
 use nspire_plot::{Grid, Window, chains, end_label, page_colour, sample, tick_step, ticks};
@@ -278,6 +284,62 @@ impl Entries {
 	/// The slopes of y1 and y2.
 	pub fn system(first: &str, second: &str) -> Result<Entries, String> {
 		Entries::compile(&[read(first)?, read(second)?], "x", &["y1", "y2"])
+	}
+
+	/// The slopes y1′, y2′, … in x and the unknowns.
+	pub fn equations(texts: Vec<String>) -> Result<Entries, String> {
+		let bodies: Vec<MathNode> = texts.iter().map(|t| read(t)).collect::<Result<_, _>>()?;
+		let names: Vec<String> = (1..=texts.len()).map(|i| format!("y{i}")).collect();
+		Entries::compile(&bodies, "x", &names.iter().map(String::as_str).collect::<Vec<_>>())
+	}
+
+	/// The solution of the equations through `start`, x and the unknowns: x and the unknowns at each `range[2]` from
+	/// `range[0]` to `range[1]`. Euler's method does `iterations` steps on the way; none is Runge and Kutta's method.
+	pub fn solved(&self, start: &[f64], range: &[f64], iterations: u32, tolerance: f64) -> Vec<f64> {
+		let method = match iterations {
+			0 => Method::RungeKutta(tolerance),
+			n => Method::Euler(n),
+		};
+		let slopes = |x: f64, y: &[f64]| (0..self.compiled.len()).map(|i| self.at(i, x, y)).collect();
+		let path = solve(&slopes, (start[0], &start[1..]), [range[0], range[1]], range[2], method);
+		path.into_iter()
+			.flat_map(|(x, y)| std::iter::once(x).chain(y))
+			.collect()
+	}
+
+	/// The lines of a field in the window of `size` pixels, `resolution` across, as tail and head in pixels: the slope of
+	/// unknown `across` over x, or the direction of the unknowns `across` and `up` at `x`.
+	#[cfg(not(test))]
+	pub fn directions(
+		&self,
+		window: &[f64],
+		size: &[f64],
+		resolution: u32,
+		across: usize,
+		up: usize,
+		x: f64,
+	) -> Vec<f64> {
+		let vp = Viewport {
+			window: Window {
+				xmin: window[0],
+				xmax: window[1],
+				ymin: window[2],
+				ymax: window[3],
+			},
+			width: size[0],
+			height: size[1],
+		};
+		let still = vec![0.0; self.compiled.len()];
+		let lines = model::diffeq::field(&vp, resolution, |h, v| {
+			let mut at = still.clone();
+			if up == 0 {
+				at[across - 1] = v;
+				return (1.0, self.at(across - 1, h, &at));
+			}
+			(at[across - 1], at[up - 1]) = (h, v);
+			(self.at(across - 1, x, &at), self.at(up - 1, x, &at))
+		});
+		lines.into_iter().flatten().flat_map(|(x, y)| [x, y]).collect()
 	}
 
 	/// x, y and z of t and u.

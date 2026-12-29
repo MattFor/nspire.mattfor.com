@@ -222,7 +222,7 @@ class Board {
             if (last && !far) {
                 this.used?.();
                 tap?.(last);
-            } else if (last && e.timeStamp - when < 60) fling?.(speed);
+            } else if (last && !this.held && e.timeStamp - when < 60) fling?.(speed);
             end();
         });
         canvas.addEventListener('pointercancel', end);
