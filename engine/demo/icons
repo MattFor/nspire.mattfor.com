@@ -1,0 +1,24 @@
+#!/bin/sh
+# Writes site/demo/icons.js: the program's own icons that the window shows.
+# Set NSPIRE_DESKTOP to a clone of nspire-desktop (default: ../nspire-desktop beside this repository).
+# Needs npx.
+set -eu
+here="$(cd "$(dirname "$0")" && pwd)"
+root="$(cd "$here/../.." && pwd)"
+src="${NSPIRE_DESKTOP:-$root/../nspire-desktop}"
+[ -d "$src" ] || {
+    echo "nspire-desktop not found at $src (set NSPIRE_DESKTOP)" >&2
+    exit 1
+}
+src="$(cd "$src" && pwd)"
+{
+    echo '// Made by engine/demo/icons from the icons of the program'
+    echo 'export default {'
+    for name in document-new document-open document-save undo redo cut copy paste insert page-layout camera handheld previous next \
+        tools page-sorter keypad utilities explorer list document zoom-in zoom-out; do
+        body=$(sed -n '/<path/p' "$src"/crates/nspire-desktop/data/icons/scalable/*/"nspire-$name-symbolic.svg" | sed 's/^ *//; s/ fill="#[0-9a-f]*"//g' | tr -d '\n')
+        echo "    '$name': '$body',"
+    done
+    echo '};'
+} >"$root/site/demo/icons.js"
+npx --yes prettier@3.9.6 --ignore-path /dev/null --write "$root/site/demo/icons.js"

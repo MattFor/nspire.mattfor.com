@@ -9,7 +9,7 @@ mod menus;
 /// The tables of the program that need no window toolkit, from its own files.
 #[cfg(not(test))]
 #[allow(dead_code)]
-#[path = "../../../crates/nspire-desktop/src/model"]
+#[path = "../../../vendor/crates/nspire-desktop/src/model"]
 mod model {
 	pub mod calcmenu;
 	pub mod geometrymenu;

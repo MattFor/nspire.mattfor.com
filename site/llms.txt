@@ -1,0 +1,29 @@
+# Nspire on Linux (nspire.mattfor.com)
+
+> Free, open-source Linux software for TI-Nspire calculators by MattFor: Nspire Desktop, Nspire Driver, Nspire MCP and Nspire Compute.
+
+All four programs are open source under the MIT licence and run on Linux without accounts or telemetry. Exact symbolic algebra and calculus come from Giac (GPL-3), and Python programs run in MicroPython (MIT). TI-Nspire is a trademark of Texas Instruments; this project is not affiliated with or endorsed by TI.
+
+## Pages
+
+- [Home](https://nspire.mattfor.com/): live Nspire Desktop window in the browser, exact answers, overview of the four programs and Linux downloads.
+- [Mathematics](https://nspire.mattfor.com/mathematics/): interactive geometry, polar curves, exact CAS, Kepler regression, 3D surfaces, differential equations, Python and sequences.
+- [Nspire Desktop](https://nspire.mattfor.com/nspire-desktop/): desktop software that opens, edits and saves TI-Nspire `.tns` documents, with feature counts and questions.
+- [Nspire Driver](https://nspire.mattfor.com/nspire-driver/): USB automount as a drive, `nspire` CLI, screenshots, backups, OS updates and a Wine bridge.
+- [Nspire MCP](https://nspire.mattfor.com/nspire-mcp/): MCP server giving AI agents access to connected TI-Nspire calculators.
+- [Nspire Compute](https://nspire.mattfor.com/nspire-compute/): command-line and MCP server returning TI-Nspire CX CAS answers, with shared-compute mesh placement.
+
+## Source and documentation
+
+- [Nspire Desktop repository](https://github.com/MattFor/nspire-desktop): source code, [user guide](https://github.com/MattFor/nspire-desktop/blob/master/docs/guide.md), [install guide](https://github.com/MattFor/nspire-desktop/blob/master/docs/install.md) and [Codeberg mirror](https://codeberg.org/MattFor/nspire-desktop).
+- [Nspire Driver repository](https://github.com/MattFor/nspire-driver): source code, [usage guide](https://github.com/MattFor/nspire-driver/blob/master/docs/usage.md), [USB protocol](https://github.com/MattFor/nspire-driver/blob/master/docs/protocol.md), [.tns format](https://github.com/MattFor/nspire-driver/blob/master/docs/tns-format.md) and [Codeberg mirror](https://codeberg.org/MattFor/nspire-driver).
+- [Nspire MCP repository](https://github.com/MattFor/nspire-mcp): source code, [usage guide](https://github.com/MattFor/nspire-mcp/blob/master/docs/usage.md) and [Codeberg mirror](https://codeberg.org/MattFor/nspire-mcp).
+- [Nspire Compute repository](https://github.com/MattFor/nspire-compute): source code, [usage guide](https://github.com/MattFor/nspire-compute/blob/master/docs/usage.md) and [Codeberg mirror](https://codeberg.org/MattFor/nspire-compute).
+
+## Downloads and packages
+
+- [Nspire Desktop Flatpak](https://nspire.mattfor.com/flatpak/nspire-desktop.flatpakref): Linux Flatpak with Giac bundled.
+- [Nspire Desktop releases](https://github.com/MattFor/nspire-desktop/releases/latest): `.deb`, `.rpm`, `.pkg.tar.zst`, `.apk` and `.tar.gz` packages.
+- [Nspire Driver releases](https://github.com/MattFor/nspire-driver/releases/latest) and [nspire-cli on crates.io](https://crates.io/crates/nspire-cli).
+- [Nspire MCP releases](https://github.com/MattFor/nspire-mcp/releases/latest) and [nspire-mcp on crates.io](https://crates.io/crates/nspire-mcp).
+- [Nspire Compute releases](https://github.com/MattFor/nspire-compute/releases/latest): static Linux binaries for x86_64 and aarch64.

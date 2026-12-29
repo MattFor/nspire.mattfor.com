@@ -12,9 +12,9 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-nspire-basic = { path = "../../../crates/nspire-basic" }
-nspire-cas = { path = "../../../crates/nspire-cas" }
-nspire-math = { path = "../../../crates/nspire-math" }
+nspire-basic = { path = "../../vendor/crates/nspire-basic" }
+nspire-cas = { path = "../../vendor/crates/nspire-cas" }
+nspire-math = { path = "../../vendor/crates/nspire-math" }
 # The version of the wasm-bindgen program that `build` runs
 wasm-bindgen = "=0.2.127"
 

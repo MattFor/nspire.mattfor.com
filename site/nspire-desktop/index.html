@@ -5,11 +5,13 @@
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="color-scheme" content="light dark" />
         <title>Nspire Desktop: open and edit TI-Nspire .tns files on Linux</title>
+        <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
         <meta
             name="description"
             content="Free desktop software for TI-Nspire on Linux: CAS, graphs, geometry, Python and handheld files, modelled on TI-Nspire Student Software. Flatpak and packages."
         />
         <link rel="canonical" href="https://nspire.mattfor.com/nspire-desktop/" />
+        <link rel="icon" href="/favicon.ico" sizes="48x48" />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="preload" href="/fonts/cantarell.woff2" as="font" type="font/woff2" crossorigin />
@@ -29,6 +31,118 @@
         <meta property="og:image:height" content="630" />
         <meta property="og:image:alt" content="Nspire Desktop with exact answers on a Calculator page next to a graph with a slider" />
         <meta name="twitter:card" content="summary_large_image" />
+        <script type="application/ld+json">
+            {
+                "@context": "https://schema.org",
+                "@graph": [
+                    {
+                        "@type": "SoftwareApplication",
+                        "@id": "https://nspire.mattfor.com/nspire-desktop/#software",
+                        "name": "Nspire Desktop",
+                        "url": "https://nspire.mattfor.com/nspire-desktop/",
+                        "description": "Free, open-source software for Linux that opens, edits and saves TI-Nspire documents, modelled on TI-Nspire Student Software.",
+                        "image": "https://nspire.mattfor.com/images/share-nspire-desktop.png",
+                        "applicationCategory": "EducationalApplication",
+                        "operatingSystem": "Linux",
+                        "softwareVersion": "1.1.0",
+                        "isAccessibleForFree": true,
+                        "license": "https://github.com/MattFor/nspire-desktop/blob/master/LICENSE",
+                        "downloadUrl": "https://nspire.mattfor.com/flatpak/nspire-desktop.flatpakref",
+                        "softwareHelp": "https://github.com/MattFor/nspire-desktop/blob/master/docs/guide.md",
+                        "sameAs": ["https://github.com/MattFor/nspire-desktop", "https://codeberg.org/MattFor/nspire-desktop"],
+                        "offers": {
+                            "@type": "Offer",
+                            "price": "0",
+                            "priceCurrency": "USD"
+                        },
+                        "author": {
+                            "@type": "Person",
+                            "@id": "https://mattfor.com/#person",
+                            "name": "MattFor",
+                            "url": "https://mattfor.com/"
+                        }
+                    },
+                    {
+                        "@type": "SoftwareSourceCode",
+                        "name": "Nspire Desktop source code",
+                        "url": "https://github.com/MattFor/nspire-desktop",
+                        "codeRepository": "https://github.com/MattFor/nspire-desktop",
+                        "license": "https://github.com/MattFor/nspire-desktop/blob/master/LICENSE",
+                        "targetProduct": {
+                            "@id": "https://nspire.mattfor.com/nspire-desktop/#software"
+                        },
+                        "author": {
+                            "@type": "Person",
+                            "@id": "https://mattfor.com/#person",
+                            "name": "MattFor",
+                            "url": "https://mattfor.com/"
+                        }
+                    },
+                    {
+                        "@type": "FAQPage",
+                        "mainEntity": [
+                            {
+                                "@type": "Question",
+                                "name": "Does it need a calculator?",
+                                "acceptedAnswer": {
+                                    "@type": "Answer",
+                                    "text": "No. The program calculates and draws on the computer. A handheld is needed only to exchange files with one."
+                                }
+                            },
+                            {
+                                "@type": "Question",
+                                "name": "Does it open existing .tns files?",
+                                "acceptedAnswer": {
+                                    "@type": "Answer",
+                                    "text": "Yes, documents from TI's software and from handhelds, so a class can use both programs. A document with a password does not open. Saving writes the parts without edits back byte for byte."
+                                }
+                            },
+                            {
+                                "@type": "Question",
+                                "name": "What does it cost?",
+                                "acceptedAnswer": {
+                                    "@type": "Answer",
+                                    "text": "Nothing, and there is no paid version. All four programs are open source under the MIT licence. The exact answers come from Giac, a free CAS under the GPL. Support on Ko-fi pays for the work."
+                                }
+                            },
+                            {
+                                "@type": "Question",
+                                "name": "Is it allowed in an exam?",
+                                "acceptedAnswer": {
+                                    "@type": "Answer",
+                                    "text": "It is software for a computer, and it has no exam mode. The rules of the school or the exam board decide."
+                                }
+                            },
+                            {
+                                "@type": "Question",
+                                "name": "Which data leaves the computer?",
+                                "acceptedAnswer": {
+                                    "@type": "Answer",
+                                    "text": "None on its own: it has no account and no telemetry. Check for OS Updates, when chosen, asks TI's web site for the newest calculator OS."
+                                }
+                            }
+                        ]
+                    },
+                    {
+                        "@type": "BreadcrumbList",
+                        "itemListElement": [
+                            {
+                                "@type": "ListItem",
+                                "position": 1,
+                                "name": "nspire.mattfor.com",
+                                "item": "https://nspire.mattfor.com/"
+                            },
+                            {
+                                "@type": "ListItem",
+                                "position": 2,
+                                "name": "Nspire Desktop",
+                                "item": "https://nspire.mattfor.com/nspire-desktop/"
+                            }
+                        ]
+                    }
+                ]
+            }
+        </script>
         <script src="/page.js" defer></script>
         <link rel="modulepreload" href="/demo/demo.js" fetchpriority="low" />
         <link rel="modulepreload" href="/demo/engine.js" fetchpriority="low" />

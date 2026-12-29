@@ -1,4 +1,4 @@
-# Compiled by calc/build and giac/build; the sums in their SHA256SUMS are in git.
+# Compiled by engine/calc/build and site/app/giac/build; the sums in engine/*/SHA256SUMS are in git.
 /calc.js
 /calc_bg.wasm
 /giac/giac.js

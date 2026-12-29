@@ -1,0 +1,8 @@
+*.md
+google*.html
+site/demo/engine.js
+site/demo/icons.js
+site/app/geo.js
+site/app/calc.js
+site/app/giac/giac.js
+site/app/micropython/micropython.mjs

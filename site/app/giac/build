@@ -60,4 +60,6 @@ em++ -Os $flags giac-2.1.0/src/.libs/libgiac.a "$prefix/lib/libmpfr.a" "$prefix/
     -sDYNAMIC_EXECUTION=0 -sERROR_ON_UNDEFINED_SYMBOLS=0
 chmod 644 "$here/giac.wasm"
 cd "$here/.."
-sha256sum giac/giac.js giac/giac.wasm > giac/SHA256SUMS
+sums="$here/../../../engine/giac/SHA256SUMS"
+[ -d "$(dirname "$sums")" ] || sums="$here/SHA256SUMS"
+sha256sum giac/giac.js giac/giac.wasm >"$sums"

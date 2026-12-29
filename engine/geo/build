@@ -1,0 +1,26 @@
+#!/bin/sh
+# Builds site/app/geo.js and site/app/geo_bg.wasm from the geometry crate of Nspire Desktop.
+# Set NSPIRE_DESKTOP to a clone of nspire-desktop (default: ../nspire-desktop beside this repository).
+# Needs wasm-bindgen 0.2.127 and npx.
+set -eu
+here="$(cd "$(dirname "$0")" && pwd)"
+root="$(cd "$here/../.." && pwd)"
+src="${NSPIRE_DESKTOP:-$root/../nspire-desktop}"
+[ -d "$src" ] || {
+    echo "nspire-desktop not found at $src (set NSPIRE_DESKTOP)" >&2
+    exit 1
+}
+src="$(cd "$src" && pwd)"
+if [ -L "$root/vendor" ]; then
+    rm "$root/vendor"
+elif [ -e "$root/vendor" ]; then
+    echo "$root/vendor exists and is not a symlink" >&2
+    exit 1
+fi
+ln -s "$src" "$root/vendor"
+target="${CARGO_TARGET_DIR:-$root/target/site}"
+export RUSTFLAGS="-C link-arg=-zstack-size=4194304 --remap-path-prefix=$HOME=~ --remap-path-prefix=$src=."
+cd "$here"
+cargo build --release --locked --target wasm32-unknown-unknown --target-dir "$target"
+wasm-bindgen --target web --no-typescript --out-dir "$root/site/app" "$target/wasm32-unknown-unknown/release/geo.wasm"
+npx --yes prettier@3.9.6 --ignore-path /dev/null --write "$root/site/app/geo.js"
